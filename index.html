@@ -35,6 +35,8 @@ button.exp{background:#c2410c}.row{display:flex;gap:10px}.row>*{flex:1}.big{font
 .bar{height:18px;background:#e8f2ef;border-radius:9px;overflow:hidden;margin:4px 0 10px}
 .bar i{display:block;height:100%;background:#0c7a5e}.bar i.exp{background:#c2410c}.bar i.bud{background:#d97706}
 button.del{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{width:auto;padding:7px 12px;border-radius:16px;background:#e8f2ef;color:#0c5c47}
+details{margin:8px 0}summary{font-weight:700;padding:8px 0}
 label{font-weight:700;font-size:14px;color:#40564f}
 </style></head><body><div class="wrap">
 <h1>मेरो हिसाब</h1><div class="slogan">थोपा-थोपा मिलेर नदी बन्छ</div>
@@ -61,10 +63,10 @@ label{font-weight:700;font-size:14px;color:#40564f}
 
 <div id="app" class="hidden">
 <section data-page="home"><div class="card">
-<div class="small" id="who"></div>
+<div class="small" id="who"></div><div class="small" id="todayLine"></div>
 <div class="small">कुल बाँकी (अघिल्ला महिना समेत)</div><div class="big" id="total">रु. ०</div>
 <div class="small">यो महिनाको बचत: <b id="monthSave">रु. ०</b></div>
-<div class="small">सापटी बाँकी: <b id="loanBal">रु. ०</b></div>
+<div class="small">सापटी: <b id="loanBal">रु. ०</b></div>
 <div class="row"><button id="incBtn">+ आम्दानी</button><button id="expBtn" class="exp">− खर्च</button></div>
 <div class="row"><button id="loanBtn" class="alt">सापटी</button><button id="recurBtn" class="alt">मासिक तलब/भाडा</button></div>
 </div>
@@ -82,11 +84,11 @@ label{font-weight:700;font-size:14px;color:#40564f}
 <option value="loanReturnIn">सापटी फिर्ता आएको</option><option value="loanReturnOut">सापटी फिर्ता तिरेको</option>
 </select>
 <label>रकम (रु.)</label><input id="amount" type="number" inputmode="numeric" min="1">
-<label>उद्देश्य</label><input id="purpose" list="purposes" placeholder="जस्तै: तलब, घरभाडा, खाना">
+<label>उद्देश्य</label><div class="chips" id="purposeChips"></div><input id="purpose" list="purposes" placeholder="जस्तै: तलब, घरभाडा, खाना">
 <datalist id="purposes"></datalist>
 <label>सामान (नभए खाली छोड्नुहोस्)</label><input id="item" list="items" placeholder="जस्तै: चामल, तेल">
 <datalist id="items"></datalist>
-<label>सापटी हो भने कसलाई / कसबाट</label><input id="person" placeholder="नाम">
+<div id="personWrap" class="hidden"><label>कसलाई / कसबाट</label><input id="person" placeholder="नाम"></div>
 <label>मिति (वि.सं.)</label>
 <div class="row"><select id="by"></select><select id="bm"></select><select id="bd"></select></div>
 <label>कैफियत</label><input id="note" placeholder="पुरानो मिति सच्याउँदा कारण अनिवार्य">
@@ -95,12 +97,23 @@ label{font-weight:700;font-size:14px;color:#40564f}
 </div></section>
 
 <section data-page="list" class="hidden"><div class="card">
-<h3>मिति छानेर हेर्नुहोस्</h3>
+<h3>हिसाब</h3>
+<input id="searchBox" placeholder="🔍 खोज्नुहोस्: चामल, तलब, नाम…">
+<div id="listTotals" class="small"></div>
+<details><summary>मिति छानेर हेर्नुहोस्</summary>
 <label>देखि</label><div class="row"><select id="fy"></select><select id="fm"></select><select id="fd"></select></div>
 <label>सम्म</label><div class="row"><select id="ty"></select><select id="tm"></select><select id="td"></select></div>
 <button id="filterBtn" class="alt">यो मितिभित्रको देखाउनुहोस्</button>
-<button id="allBtn" class="alt">सबै देखाउनुहोस्</button>
+<button id="allBtn" class="alt">सबै देखाउनुहोस्</button></details>
 <div id="list"></div>
+</div></section>
+
+<section data-page="daily" class="hidden"><div class="card">
+<h3>📅 दैनिक कारोबार</h3>
+<div class="row"><button id="dailyPrev" class="alt">◀ अघिल्लो</button><button id="dailyNext" class="alt">पछिल्लो ▶</button></div>
+<h4 id="dailyTitle" style="text-align:center"></h4>
+<div id="dailyTotals" class="small" style="text-align:center"></div>
+<div id="dailyList"></div>
 </div></section>
 
 <section data-page="report" class="hidden"><div class="card">
@@ -114,15 +127,18 @@ label{font-weight:700;font-size:14px;color:#40564f}
 <section data-page="family" class="hidden"><div class="card">
 <h3>परिवारका सदस्य</h3><div id="members"></div>
 <button id="inviteBtn" class="alt">निम्तो कोड बनाउनुहोस्</button>
-<div id="inviteOut" class="ok"></div>
+<div id="inviteOut" class="ok"></div><p class="small">⚠️ निम्तो कोड परिवारका सदस्यलाई मात्र दिनुहोस्। कोड पाएको मान्छे परिवारमा छिरेर सबै हिसाब हेर्न सक्छ। कोड एकपटक मात्र चल्छ।</p>
 <div id="removals"></div>
 <button id="backupBtn" class="alt">ब्याकअप डाउनलोड</button>
+<button id="restoreBtn" class="alt">ब्याकअपबाट फर्काउनुहोस्</button>
+<input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <button id="logout2" class="alt">लगआउट</button>
 </div></section>
 <nav class="tabbar">
 <button data-tab="home" class="on"><span class="ic">🏠</span>गृह</button>
 <button data-tab="write"><span class="ic">✏️</span>लेख्नुहोस्</button>
 <button data-tab="list"><span class="ic">📒</span>हिसाब</button>
+<button data-tab="daily"><span class="ic">📅</span>दैनिक</button>
 <button data-tab="report"><span class="ic">📊</span>रिपोर्ट</button>
 <button data-tab="family"><span class="ic">👨‍👩‍👧</span>परिवार</button>
 </nav>
@@ -174,7 +190,7 @@ $("signupBtn").onclick=async()=>{try{const n=$("name").value.trim();if(!n)return
  await updateProfile(c.user,{displayName:n});
  await setDoc(doc(db,"users",c.user.uid),{displayName:n,email:c.user.email,familyId:null});msg("खाता बन्यो",1)}catch(e){err(e)}};
 $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value)}catch(e){err(e)}};
-$("logout1").onclick=$("logout2").onclick=()=>signOut(auth);
+$("logout1").onclick=$("logout2").onclick=()=>{if(confirm("लगआउट गर्ने हो? फेरि इमेल र पासवर्ड चाहिन्छ।"))signOut(auth)};
 
 onAuthStateChanged(auth,async u=>{user=u;unsubs.forEach(f=>f());unsubs=[];
  $("auth").classList.toggle("hidden",!!u);$("familyBox").classList.add("hidden");$("app").classList.add("hidden");
@@ -203,20 +219,46 @@ $("joinFam").onclick=async()=>{try{const code=$("joinCode").value.trim().toUpper
 
 function startFamily(fid){
  unsubs.push(onSnapshot(doc(db,"families",fid),s=>{family={id:fid,...s.data()};render()}));
- unsubs.push(onSnapshot(query(collection(db,"families",fid,"entries"),orderBy("dateKey","desc")),s=>{entries=s.docs.map(d=>({id:d.id,...d.data()})).filter(e=>!e.deleted);render()}));
+ unsubs.push(onSnapshot(query(collection(db,"families",fid,"entries"),orderBy("dateKey","desc")),s=>{entries=s.docs.map(d=>{const e={id:d.id,...d.data()};e.purpose=fixText(e.purpose);e.item=fixText(e.item);e.person=fixText(e.person);e.note=fixText(e.note);e.editNote=fixText(e.editNote);return e}).filter(e=>!e.deleted);render()}));
  unsubs.push(onSnapshot(collection(db,"families",fid,"flags"),s=>{flags=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
  unsubs.push(onSnapshot(collection(db,"families",fid,"removals"),s=>{removals=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
  $("app").classList.remove("hidden");
 }
+const FIX={"नदि": "नदी", "बिजुलि": "बिजुली", "पानि": "पानी", "तरकारि": "तरकारी", "रोटि": "रोटी", "औषधी": "औषधि", "औसधि": "औषधि", "बत्ति": "बत्ती", "दुध": "दूध", "अंडा": "अण्डा", "फलफुल": "फलफूल", "खुर्सानि": "खुर्सानी", "धनिया": "धनियाँ", "अंगुर": "अङ्गुर", "घर भाडा": "घरभाडा", "कोठा भाडा": "कोठाभाडा", "सापटि": "सापटी", "पुजा": "पूजा", "दशैं": "दशैँ", "दसैँ": "दशैँ", "बुवा": "बुबा", "दाई": "दाइ", "भाई": "भाइ", "बहिनि": "बहिनी", "दिदि": "दिदी", "साथि": "साथी", "श्रीमति": "श्रीमती", "छोरि": "छोरी", "बच्चाहरु": "बच्चाहरू", "मान्छेहरु": "मान्छेहरू", "हामीहरु": "हामीहरू", "तपाइ": "तपाईं", "तपाई": "तपाईं", "ग्याँस": "ग्यास", "मोबाईल": "मोबाइल", "ईन्टरनेट": "इन्टरनेट", "किताव": "किताब", "कापि": "कापी", "जुता": "जुत्ता", "खसि": "खसी", "पनीर": "पनिर", "आँटा": "आटा", "गेडागुडि": "गेडागुडी", "चिनि": "चिनी", "कफि": "कफी", "दहि": "दही", "आम्दानि": "आम्दानी", "लगानि": "लगानी", "ब्याँज": "ब्याज", "गाडि": "गाडी", "मोटरसाईकल": "मोटरसाइकल", "पढाई": "पढाइ", "बर्तबन्ध": "व्रतबन्ध", "पास्नि": "पास्नी", "भेटि": "भेटी", "मलामि": "मलामी", "ईँटा": "इँटा", "रंग": "रङ", "मिस्त्रि": "मिस्त्री", "भैसि": "भैंसी", "भैँसि": "भैंसी", "ट्रयाक्टर": "ट्र्याक्टर", "गल्ति": "गल्ती", "मिस्टेक": "गल्ती", "खानेकुरा": "खाना", "सिलिन्डर": "सिलिन्डर", "झोला": "झोला", "औजार": "औजार", "किराना": "किराना", "दवाई": "औषधि", "दवाइ": "औषधि", "चप्पल": "चप्पल", "लुगा": "लुगा", "धोति": "धोती", "टोपी": "टोपी", "टोपि": "टोपी", "सारी": "सारी", "साडि": "साडी", "कुर्ता": "कुर्ता", "सुरुवाल": "सुरुवाल", "चोलो": "चोलो", "फरिया": "फरिया", "गहना": "गहना", "सुन": "सुन", "चाँदि": "चाँदी", "हिरा": "हिरा"};
+function fixText(t){if(!t)return t;let out=String(t).replace(/\s+/g," ").trim();
+ for(const[k,v]of Object.entries(FIX))out=out.split(k).join(v);return out}
 function totals(){let total=0,month=0,loan=0;const mk=key(T).slice(0,7);
  for(const e of entries){const s=e.type=="income"?e.amount:e.type=="expense"?-e.amount:0;total+=s;
   if(e.dateKey.slice(0,7)==mk)month+=s;
   if(e.type=="loanGiven")loan+=e.amount;if(e.type=="loanReturnIn")loan-=e.amount;
   if(e.type=="loanTaken")loan-=e.amount;if(e.type=="loanReturnOut")loan+=e.amount}
  return{total,month,loan}}
+let dailyY=T.y,dailyM=T.m;
+function renderDaily(){
+ const mk=dailyY+"-"+String(dailyM).padStart(2,"0");
+ $("dailyTitle").textContent=np(dailyY)+" "+MONTHS[dailyM-1];
+ let mi=0,me=0;const byDay={};
+ entries.forEach(e=>{if(e.dateKey.slice(0,7)==mk){
+   (byDay[e.bsDate.d]=byDay[e.bsDate.d]||[]).push(e);
+   if(e.type=="income")mi+=e.amount;if(e.type=="expense")me+=e.amount}});
+ $("dailyTotals").innerHTML="महिनाको आम्दानी <b>"+money(mi)+"</b> · खर्च <b>"+money(me)+"</b> · बचत <b>"+money(mi-me)+"</b>";
+ const nd=bsDays(dailyY,dailyM);let html="";
+ for(let d=nd;d>=1;d--){const list=byDay[d]||[];
+  let di=0,de=0;list.forEach(e=>{if(e.type=="income")di+=e.amount;if(e.type=="expense")de+=e.amount});
+  const isToday=dailyY==T.y&&dailyM==T.m&&d==T.d;
+  html+=`<div class="entry" ${isToday?'style="border:2px solid #0c7a5e"':""}>
+   <b>${np(d)} गते${isToday?" · आज":""}</b>`+
+   (list.length?` <span class="small">आम्दानी ${money(di)} · खर्च ${money(de)} · फरक <b>${money(di-de)}</b></span>`+
+    list.map(e=>`<br><span class="small">${LABEL[e.type]} · <b>${money(e.amount)}</b> · ${e.purpose||"-"}${e.item&&e.item!="-"?" · "+e.item:""}${e.person?" · "+e.person:""} · ${e.writerName}</span>`).join("")
+   :` <span class="small">कारोबार छैन</span>`)+`</div>`}
+ $("dailyList").innerHTML=html}
 function render(){if(!family)return;
  $("who").textContent=family.name+" · लेख्ने: "+profile.displayName;
- const t=totals();$("total").textContent=money(t.total);$("monthSave").textContent=money(t.month);$("loanBal").textContent=money(t.loan);
+ $("todayLine").textContent="आज: "+np(T.y)+" "+MONTHS[T.m-1]+" "+np(T.d)+" गते";
+ const t=totals();$("total").textContent=money(t.total);$("monthSave").textContent=money(t.month);
+ $("loanBal").textContent=t.loan>0?"पाउन बाँकी "+money(t.loan):t.loan<0?"तिर्न बाँकी "+money(-t.loan):"बाँकी छैन";
+ const prevR=entries.find(e=>(e.purpose=="तलब"||e.purpose=="घरभाडा")&&e.dateKey.slice(0,7)!=key(T).slice(0,7));
+ $("recurBtn").textContent=prevR?"मासिक "+prevR.purpose+" हाल्नुहोस् ("+money(prevR.amount)+")":"मासिक तलब/भाडा";
  const mk2=key(T).slice(0,7);let hi=0,he=0;const cats={};
  entries.forEach(e=>{if(e.dateKey.slice(0,7)==mk2){if(e.type=="income")hi+=e.amount;
   if(e.type=="expense"){he+=e.amount;cats[e.purpose]=(cats[e.purpose]||0)+e.amount}}});
@@ -231,7 +273,15 @@ function render(){if(!family)return;
  const counts={};entries.forEach(e=>{if(e.item&&e.item!="-")counts[e.item]=(counts[e.item]||0)+1});
  const sug=[...new Set([...Object.keys(KNOWN),...Object.keys(counts).filter(k=>counts[k]>2)])];
  $("items").innerHTML=sug.map(i=>`<option value="${i}">`).join("");
- const show=range?entries.filter(e=>e.dateKey>=range[0]&&e.dateKey<=range[1]):entries;
+ const pc={};entries.forEach(e=>{if(e.purpose&&e.purpose!="-")pc[e.purpose]=(pc[e.purpose]||0)+1});
+ const purposes=[...new Set(["तलब","घरभाडा","खाना","यातायात","बिजुली","पानी",...Object.keys(pc).sort((a,b)=>pc[b]-pc[a])])].slice(0,10);
+ $("purposeChips").innerHTML=purposes.map(x=>`<button type="button" onclick="document.getElementById('purpose').value='${x}'">${x}</button>`).join("");
+ $("purposes").innerHTML=purposes.map(x=>`<option value="${x}">`).join("");
+ let show=range?entries.filter(e=>e.dateKey>=range[0]&&e.dateKey<=range[1]):entries;
+ const q=($("searchBox").value||"").trim();
+ if(q)show=show.filter(e=>((e.purpose||"")+" "+(e.item||"")+" "+(e.person||"")+" "+(e.writerName||"")).includes(q));
+ let li=0,le=0;show.forEach(e=>{if(e.type=="income")li+=e.amount;if(e.type=="expense")le+=e.amount});
+ $("listTotals").innerHTML="देखिएको: <b>"+np(show.length)+"</b> हिसाब · आम्दानी <b>"+money(li)+"</b> · खर्च <b>"+money(le)+"</b> · फरक <b>"+money(li-le)+"</b>";
  $("list").innerHTML=show.length?show.map(e=>`<div class="entry"><b>${LABEL[e.type]}</b> · ${money(e.amount)}<br>
   ${e.purpose||"-"}${e.item&&e.item!="-"?" · "+e.item:""}${e.person?" · "+e.person:""}<br>
   <span class="small">${np(e.bsDate.y)} ${MONTHS[e.bsDate.m-1]} ${np(e.bsDate.d)} · लेख्ने: ${e.writerName}${e.edited?" · ✏️ सच्याइएको: "+(e.editNote||e.note||""):(e.note?" · कैफियत: "+e.note:"")}</span><br>
@@ -241,13 +291,20 @@ function render(){if(!family)return;
  const rmk=$("ry").value+"-"+String($("rm").value).padStart(2,"0");
  let ri=0,re=0;entries.forEach(e=>{if(e.dateKey.slice(0,7)==rmk){if(e.type=="income")ri+=e.amount;if(e.type=="expense")re+=e.amount}});
  const bud=(family.budgets||{})[rmk];
+ if(document.activeElement!=$("budgetAmt"))$("budgetAmt").value=bud||"";
+ const rc={};entries.forEach(e=>{if(e.dateKey.slice(0,7)==rmk&&e.type=="expense")rc[e.purpose]=(rc[e.purpose]||0)+e.amount});
+ const rmax=Math.max(...Object.values(rc),1);
+ const catHtml=Object.entries(rc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+  `<div class="small">${k} · <b>${money(v)}</b></div><div class="bar"><i class="exp" style="width:${v/rmax*100}%"></i></div>`).join("");
  $("reportOut").innerHTML=`<p>आम्दानी: <b>${money(ri)}</b> · खर्च: <b>${money(re)}</b> · बचत: <b>${money(ri-re)}</b></p>`+
-  (bud?`<p class="${re>bud?"err":"ok"}">बजेट: ${money(bud)} · ${re>bud?"बजेट नाघ्यो "+money(re-bud):"बाँकी "+money(bud-re)}</p>`:`<p class="small">बजेट राखिएको छैन</p>`);
+  (bud?`<p class="${re>bud?"err":"ok"}">बजेट: ${money(bud)} · ${re>bud?"बजेट नाघ्यो "+money(re-bud):"बाँकी "+money(bud-re)}</p>`:`<p class="small">बजेट राखिएको छैन</p>`)+
+  (catHtml?`<h4>शीर्षकअनुसार खर्च</h4>`+catHtml:`<p class="small">यो महिना खर्च छैन</p>`);
+ renderDaily();
  $("members").innerHTML=family.memberIds.map(id=>`<div class="entry">${family.memberNames[id]||"सदस्य"} ${id==user.uid?"(तपाईं)":`<button class="alt" onclick="removeReq('${id}')">हटाउने प्रस्ताव</button>`}</div>`).join("");
  $("removals").innerHTML=removals.filter(r=>r.status=="pending").map(r=>`<div class="entry">हटाउने प्रस्ताव: ${family.memberNames[r.targetUid]||""} · स्वीकृति ${np(r.approvals.length)} 
   ${r.targetUid!=user.uid&&!r.approvals.includes(user.uid)?`<button class="alt" onclick="approveRem('${r.id}')">स्वीकृति दिनुहोस्</button>`:""}</div>`).join("");
 }
-window.editE=id=>{editing=entries.find(e=>e.id==id);$("type").value=editing.type;$("amount").value=editing.amount;
+window.editE=id=>{editing=entries.find(e=>e.id==id);$("type").value=editing.type;syncPerson();$("amount").value=editing.amount;
  $("purpose").value=editing.purpose;$("item").value=editing.item=="-"?"":editing.item;$("person").value=editing.person||"";
  $("note").value="";fillDate("b",editing.bsDate);$("cancelEdit").classList.remove("hidden");
  $("formTitle").textContent="हिसाब सच्याउनुहोस्";showTab("write")};
@@ -268,16 +325,22 @@ window.approveRem=async id=>{const r=removals.find(x=>x.id==id),ap=[...new Set([
    await updateDoc(doc(db,"families",family.id,"removals",id),{approvals:ap,status:"done"});
  }else await updateDoc(doc(db,"families",family.id,"removals",id),{approvals:ap})};
 
-$("incBtn").onclick=()=>{$("type").value="income";showTab("write")};
-$("expBtn").onclick=()=>{$("type").value="expense";showTab("write")};
-$("loanBtn").onclick=()=>{$("type").value="loanGiven";showTab("write")};
+const syncPerson=()=>$("personWrap").classList.toggle("hidden",!$("type").value.startsWith("loan"));
+$("type").onchange=syncPerson;syncPerson();
+$("searchBox").oninput=()=>render();
+$("dailyPrev").onclick=()=>{dailyM--;if(dailyM<1){dailyM=12;dailyY--}render()};
+$("dailyNext").onclick=()=>{dailyM++;if(dailyM>12){dailyM=1;dailyY++}render()};
+$("ry").onchange=()=>render();$("rm").onchange=()=>render();
+$("incBtn").onclick=()=>{$("type").value="income";syncPerson();showTab("write")};
+$("expBtn").onclick=()=>{$("type").value="expense";syncPerson();showTab("write")};
+$("loanBtn").onclick=()=>{$("type").value="loanGiven";syncPerson();showTab("write")};
 $("cancelEdit").onclick=()=>{editing=null;$("cancelEdit").classList.add("hidden");$("formTitle").textContent="हिसाब लेख्नुहोस्"};
 let saving=false;
 $("saveBtn").onclick=async()=>{if(saving)return;saving=true;$("saveBtn").disabled=true;$("saveBtn").textContent="सेभ हुँदैछ…";
  try{const amt=+$("amount").value;if(!amt||amt<=0){saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्";return msg("रकम लेख्नुहोस्")}
- const b=getDate("b"),data={type:$("type").value,amount:amt,purpose:$("purpose").value.trim()||"-",
-  item:$("item").value.trim()||"-",person:$("person").value.trim(),bsDate:b,dateKey:key(b),
-  writerUid:user.uid,writerName:profile.displayName,note:$("note").value.trim(),updatedAt:serverTimestamp()};
+ const b=getDate("b"),data={type:$("type").value,amount:amt,purpose:fixText($("purpose").value.trim())||"-",
+  item:fixText($("item").value.trim())||"-",person:fixText($("person").value.trim()),bsDate:b,dateKey:key(b),
+  writerUid:user.uid,writerName:profile.displayName,note:fixText($("note").value.trim()),updatedAt:serverTimestamp()};
  if(editing){if(!data.note){saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्";return msg("सच्याउँदा कैफियतमा कारण लेख्नुहोस्, जस्तै: रकम भुल भएछ")}
   await updateDoc(doc(db,"families",family.id,"entries",editing.id),{...data,edited:true,editNote:data.note});editing=null;$("cancelEdit").classList.add("hidden")}
  else{const dup=entries.some(e=>e.type==data.type&&e.amount==data.amount&&e.dateKey==data.dateKey&&e.purpose==data.purpose&&e.item==data.item);
@@ -299,6 +362,14 @@ $("budgetBtn").onclick=async()=>{try{const amt=+$("budgetAmt").value;if(!amt||am
  const rmk=$("ry").value+"-"+String($("rm").value).padStart(2,"0");
  await updateDoc(doc(db,"families",family.id),{budgets:{...(family.budgets||{}),[rmk]:amt}});
  $("budgetAmt").value="";msg("बजेट सेभ भयो",1)}catch(e){err(e)}};
+$("restoreBtn").onclick=()=>$("restoreFile").click();
+$("restoreFile").onchange=async ev=>{try{const f=ev.target.files[0];if(!f)return;
+ const data=JSON.parse(await f.text()),list=data.entries||[];
+ if(!list.length)return msg("यो फाइलमा हिसाब भेटिएन");
+ if(!confirm(np(list.length)+" वटा हिसाब फर्काउने हो? पहिले भएकै हिसाब दोहोरिन सक्छ।"))return;
+ let n=0;for(const e of list){const{id,createdAt,updatedAt,...rest}=e;
+  await addDoc(collection(db,"families",family.id,"entries"),{...rest,writerUid:user.uid,writerName:profile.displayName,note:(rest.note?rest.note+" · ":"")+"ब्याकअपबाट फर्काइएको",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});n++}
+ msg(np(n)+" वटा हिसाब फर्कियो",1)}catch(e){err(e)}};
 $("backupBtn").onclick=()=>{const blob=new Blob([JSON.stringify({family,entries},null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mero-hisab-backup.json";a.click()};
 </script><script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body></html>
