@@ -38,9 +38,18 @@ button.del{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{width:auto;padding:7px 12px;border-radius:16px;background:#e8f2ef;color:#0c5c47}
 details{margin:8px 0}summary{font-weight:700;padding:8px 0}
 label{font-weight:700;font-size:14px;color:#40564f}
-body.dark{background:#121212;color:#eee}body.dark .card{background:#1e1e1e;color:#eee}body.dark input,body.dark select,body.dark textarea{background:#2a2a2a;color:#eee;border-color:#444}body.dark .entry{background:#262626}
+#themeBtn{width:52px;height:52px;border-radius:50%;font-size:24px;padding:0;background:#e8f2ef;flex:none}
+body.dark{background:#0f1514;color:#e8f2ef}body.dark .card{background:#1a2422;color:#e8f2ef;box-shadow:none}
+body.dark .slogan{color:#4ade80}body.dark .small{color:#9db8b0}body.dark label{color:#c4d8d2}
+body.dark input,body.dark select,body.dark textarea{background:#243330;color:#fff;border-color:#3a4f4a}
+body.dark button.alt{background:#243330;color:#4ade80}body.dark .chips button{background:#243330;color:#a7f3d0}
+body.dark .entry{border-top-color:#2c3d39}body.dark .bar{background:#243330}
+body.dark .tabbar{background:#16201e;border-top-color:#2c3d39}body.dark .tabbar button{color:#9db8b0}
+body.dark .tabbar button.on{color:#4ade80;background:#1e332e}
+body.dark button.del{background:#3a1d1d;color:#fca5a5;border-color:#7f2d2d}
+body.dark .ok{color:#4ade80}body.dark .err{color:#fca5a5}body.dark hr{border-color:#2c3d39}
 </style></head><body><div class="wrap">
-<h1>मेरो हिसाब</h1><div class="slogan">थोपा-थोपा मिलेर नदी बन्छ</div>
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>मेरो हिसाब</h1><button id="themeBtn" title="अँध्यारो / उज्यालो">🌙</button></div><div class="slogan">थोपा थोपा मिलेर नदी बन्छ</div>
 <div id="msg"></div>
 
 <div id="auth" class="card hidden">
@@ -59,7 +68,7 @@ body.dark{background:#121212;color:#eee}body.dark .card{background:#1e1e1e;color
 <hr>
 <label>निम्तो कोड छ भने</label><input id="joinCode" placeholder="६ अक्षरको कोड">
 <button id="joinFam" class="alt">कोडबाट जोडिनुहोस्</button>
-<button id="darkBtn" class="alt">🌙 अँध्यारो</button> <button id="logout1" class="alt">लगआउट</button>
+<button id="logout1" class="alt">लगआउट</button>
 </div>
 
 <div id="app" class="hidden">
@@ -133,7 +142,6 @@ body.dark{background:#121212;color:#eee}body.dark .card{background:#1e1e1e;color
 <button id="backupBtn" class="alt">ब्याकअप डाउनलोड</button>
 <button id="restoreBtn" class="alt">ब्याकअपबाट फर्काउनुहोस्</button>
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
-<button id="darkBtn2" class="alt">🌙 अँध्यारो</button>
 <button id="logout2" class="alt">लगआउट</button>
 </div></section>
 <nav class="tabbar">
@@ -192,8 +200,7 @@ $("signupBtn").onclick=async()=>{try{const n=$("name").value.trim();if(!n)return
  await updateProfile(c.user,{displayName:n});
  await setDoc(doc(db,"users",c.user.uid),{displayName:n,email:c.user.email,familyId:null});msg("खाता बन्यो",1)}catch(e){err(e)}};
 $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value)}catch(e){err(e)}};
-const toggleDark=()=>{document.body.classList.toggle("dark");const t=document.body.classList.contains("dark")?"☀️ उज्यालो":"🌙 अँध्यारो";$("darkBtn").textContent=t;$("darkBtn2").textContent=t};
-$("darkBtn").onclick=toggleDark;$("darkBtn2").onclick=toggleDark;
+$("themeBtn").onclick=()=>{document.body.classList.toggle("dark");$("themeBtn").textContent=document.body.classList.contains("dark")?"☀️":"🌙"};
 $("logout1").onclick=$("logout2").onclick=()=>{if(confirm("लगआउट गर्ने हो? फेरि इमेल र पासवर्ड चाहिन्छ।"))signOut(auth)};
 
 onAuthStateChanged(auth,async u=>{user=u;unsubs.forEach(f=>f());unsubs=[];
