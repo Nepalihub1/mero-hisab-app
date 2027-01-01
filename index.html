@@ -316,7 +316,11 @@ window.delE=async id=>{const e=entries.find(x=>x.id==id);let note="";
   await updateDoc(doc(db,"families",family.id,"entries",id),{deleted:false})};
 window.flagE=async id=>{const m=prompt("के गल्ती देखियो लेख्नुहोस्");if(!m)return;
  await addDoc(collection(db,"families",family.id,"flags"),{entryId:id,byUid:user.uid,byName:profile.displayName,message:m,createdAt:serverTimestamp()})};
-window.removeReq=async id=>{await addDoc(collection(db,"families",family.id,"removals"),{targetUid:id,requestedBy:user.uid,approvals:[user.uid],status:"pending",createdAt:serverTimestamp()});msg("प्रस्ताव गयो, अरूको स्वीकृति चाहिन्छ",1)};
+window.removeReq=async id=>{if(!confirm("यो मान्छेलाई परिवारबाट हटाउने हो?"))return;
+ const others=family.memberIds.filter(x=>x!=id);
+ if(others.length<=1){await updateDoc(doc(db,"families",family.id),{memberIds:others});
+  await updateDoc(doc(db,"users",id),{familyId:null});msg("हटाइयो",1);return}
+ await addDoc(collection(db,"families",family.id,"removals"),{targetUid:id,requestedBy:user.uid,approvals:[user.uid],status:"pending",createdAt:serverTimestamp()});msg("प्रस्ताव गयो, बाँकी अर्कोको पनि स्वीकृति चाहिन्छ",1)};
 window.approveRem=async id=>{const r=removals.find(x=>x.id==id),ap=[...new Set([...r.approvals,user.uid])];
  const others=family.memberIds.filter(x=>x!=r.targetUid);
  if(others.every(x=>ap.includes(x))){
