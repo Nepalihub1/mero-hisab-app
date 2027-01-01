@@ -32,6 +32,8 @@ button{background:#0c7a5e;color:#fff;border:0;font-weight:800}button.alt{backgro
 button.exp{background:#c2410c}.row{display:flex;gap:10px}.row>*{flex:1}.big{font-size:36px;font-weight:900}
 .small{color:#5b6f68}.entry{border-top:1px solid #e5ebe8;padding:10px 0}.entry button{width:auto;padding:8px 12px;font-size:14px}
 .err{color:#b91c1c;font-weight:700}.ok{color:#0c7a5e;font-weight:700}.hidden{display:none}
+.bar{height:18px;background:#e8f2ef;border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:#0c7a5e}.bar i.exp{background:#c2410c}.bar i.bud{background:#d97706}
 label{font-weight:700;font-size:14px;color:#40564f}
 </style></head><body><div class="wrap">
 <h1>मेरो हिसाब</h1><div class="slogan">थोपा थोपा मिलेर नदि बन्छ</div>
@@ -64,7 +66,11 @@ label{font-weight:700;font-size:14px;color:#40564f}
 <div class="small">सापटी बाँकी: <b id="loanBal">रु. ०</b></div>
 <div class="row"><button id="incBtn">+ आम्दानी</button><button id="expBtn" class="exp">− खर्च</button></div>
 <div class="row"><button id="loanBtn" class="alt">सापटी</button><button id="recurBtn" class="alt">मासिक तलब/भाडा</button></div>
-</div></section>
+</div>
+<div class="card"><h3>📊 यो महिनाको आय–व्यय</h3><div id="homeGraph"></div></div>
+<div class="card"><h3>🕘 पछिल्लो हिसाब</h3><div id="recent"></div>
+<button class="alt" onclick="showTab('list')">सबै हिसाब हेर्नुहोस्</button></div>
+</section>
 
 <section data-page="write" class="hidden"><div class="card" id="formCard">
 <h3 id="formTitle">हिसाब लेख्नुहोस्</h3>
@@ -210,6 +216,17 @@ function totals(){let total=0,month=0,loan=0;const mk=key(T).slice(0,7);
 function render(){if(!family)return;
  $("who").textContent=family.name+" · लेख्ने: "+profile.displayName;
  const t=totals();$("total").textContent=money(t.total);$("monthSave").textContent=money(t.month);$("loanBal").textContent=money(t.loan);
+ const mk2=key(T).slice(0,7);let hi=0,he=0;const cats={};
+ entries.forEach(e=>{if(e.dateKey.slice(0,7)==mk2){if(e.type=="income")hi+=e.amount;
+  if(e.type=="expense"){he+=e.amount;cats[e.purpose]=(cats[e.purpose]||0)+e.amount}}});
+ const mx=Math.max(hi,he,1),bud2=(family.budgets||{})[mk2];
+ const topCat=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];
+ $("homeGraph").innerHTML=
+ `<div class="small">आम्दानी <b>${money(hi)}</b></div><div class="bar"><i style="width:${hi/mx*100}%"></i></div>`+
+ `<div class="small">खर्च <b>${money(he)}</b></div><div class="bar"><i class="exp" style="width:${he/mx*100}%"></i></div>`+
+ (bud2?`<div class="small">बजेट ${money(bud2)} मध्ये खर्च ${np(Math.round(he/bud2*100))}%</div><div class="bar"><i class="bud" style="width:${Math.min(he/bud2*100,100)}%"></i></div>`:"")+
+ (topCat?`<div class="small">सबैभन्दा बढी खर्च: <b>${topCat[0]}</b> · ${money(topCat[1])}</div>`:`<div class="small">यो महिना खर्च छैन</div>`);
+ $("recent").innerHTML=entries.slice(0,5).map(e=>`<div class="entry"><b>${LABEL[e.type]}</b> · ${money(e.amount)}<br>${e.purpose||"-"}${e.item&&e.item!="-"?" · "+e.item:""}<br><span class="small">${np(e.bsDate.y)} ${MONTHS[e.bsDate.m-1]} ${np(e.bsDate.d)} · ${e.writerName}</span></div>`).join("")||"<p class='small'>हिसाब छैन</p>";
  const counts={};entries.forEach(e=>{if(e.item&&e.item!="-")counts[e.item]=(counts[e.item]||0)+1});
  const sug=[...new Set([...Object.keys(KNOWN),...Object.keys(counts).filter(k=>counts[k]>2)])];
  $("items").innerHTML=sug.map(i=>`<option value="${i}">`).join("");
@@ -251,14 +268,19 @@ $("incBtn").onclick=()=>{$("type").value="income";showTab("write")};
 $("expBtn").onclick=()=>{$("type").value="expense";showTab("write")};
 $("loanBtn").onclick=()=>{$("type").value="loanGiven";showTab("write")};
 $("cancelEdit").onclick=()=>{editing=null;$("cancelEdit").classList.add("hidden");$("formTitle").textContent="हिसाब लेख्नुहोस्"};
-$("saveBtn").onclick=async()=>{try{const amt=+$("amount").value;if(!amt||amt<=0)return msg("रकम लेख्नुहोस्");
+let saving=false;
+$("saveBtn").onclick=async()=>{if(saving)return;saving=true;$("saveBtn").disabled=true;$("saveBtn").textContent="सेभ हुँदैछ…";
+ try{const amt=+$("amount").value;if(!amt||amt<=0){saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्";return msg("रकम लेख्नुहोस्")}
  const b=getDate("b"),data={type:$("type").value,amount:amt,purpose:$("purpose").value.trim()||"-",
   item:$("item").value.trim()||"-",person:$("person").value.trim(),bsDate:b,dateKey:key(b),
   writerUid:user.uid,writerName:profile.displayName,note:$("note").value.trim(),updatedAt:serverTimestamp()};
- if(editing){if(editing.dateKey<key(T)&&!data.note)return msg("पुरानो मिति सच्याउँदा कैफियत अनिवार्य छ");
+ if(editing){if(!data.note){saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्";return msg("सच्याउँदा कैफियतमा कारण लेख्नुहोस्, जस्तै: रकम भुल भएछ")}
   await updateDoc(doc(db,"families",family.id,"entries",editing.id),data);editing=null;$("cancelEdit").classList.add("hidden")}
- else await addDoc(collection(db,"families",family.id,"entries"),{...data,createdAt:serverTimestamp()});
- $("amount").value="";$("purpose").value="";$("item").value="";$("person").value="";$("note").value="";msg("सेभ भयो",1)}catch(e){err(e)}};
+ else{const dup=entries.some(e=>e.type==data.type&&e.amount==data.amount&&e.dateKey==data.dateKey&&e.purpose==data.purpose&&e.item==data.item);
+  if(dup&&!confirm("यस्तै हिसाब पहिल्यै सेभ छ। फेरि उही हाल्ने हो?")){saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्";return}
+  await addDoc(collection(db,"families",family.id,"entries"),{...data,createdAt:serverTimestamp()})}
+ $("amount").value="";$("purpose").value="";$("item").value="";$("person").value="";$("note").value="";
+ msg("सेभ भयो ✓ गल्ती भए हिसाब पानामा सच्याउनुहोस् थिच्नुहोस्",1);showTab("list")}catch(e){err(e)}finally{saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्"}};
 $("recurBtn").onclick=async()=>{const prev=entries.find(e=>(e.purpose=="तलब"||e.purpose=="घरभाडा")&&e.dateKey.slice(0,7)!=key(T).slice(0,7));
  if(!prev)return msg("अघिल्लो महिनाको तलब/घरभाडा भेटिएन, पहिले एकपटक हातले हाल्नुहोस्");
  await addDoc(collection(db,"families",family.id,"entries"),{type:prev.type,amount:prev.amount,purpose:prev.purpose,item:prev.item,person:"",bsDate:T,dateKey:key(T),writerUid:user.uid,writerName:profile.displayName,note:"मासिक",createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
