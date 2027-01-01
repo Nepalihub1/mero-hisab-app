@@ -38,6 +38,7 @@ button.del{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{width:auto;padding:7px 12px;border-radius:16px;background:#e8f2ef;color:#0c5c47}
 details{margin:8px 0}summary{font-weight:700;padding:8px 0}
 label{font-weight:700;font-size:14px;color:#40564f}
+body.dark{background:#121212;color:#eee}body.dark .card{background:#1e1e1e;color:#eee}body.dark input,body.dark select,body.dark textarea{background:#2a2a2a;color:#eee;border-color:#444}body.dark .entry{background:#262626}
 </style></head><body><div class="wrap">
 <h1>मेरो हिसाब</h1><div class="slogan">थोपा-थोपा मिलेर नदी बन्छ</div>
 <div id="msg"></div>
@@ -58,7 +59,7 @@ label{font-weight:700;font-size:14px;color:#40564f}
 <hr>
 <label>निम्तो कोड छ भने</label><input id="joinCode" placeholder="६ अक्षरको कोड">
 <button id="joinFam" class="alt">कोडबाट जोडिनुहोस्</button>
-<button id="logout1" class="alt">लगआउट</button>
+<button id="darkBtn" class="alt">🌙 अँध्यारो</button> <button id="logout1" class="alt">लगआउट</button>
 </div>
 
 <div id="app" class="hidden">
@@ -190,6 +191,7 @@ $("signupBtn").onclick=async()=>{try{const n=$("name").value.trim();if(!n)return
  await updateProfile(c.user,{displayName:n});
  await setDoc(doc(db,"users",c.user.uid),{displayName:n,email:c.user.email,familyId:null});msg("खाता बन्यो",1)}catch(e){err(e)}};
 $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value)}catch(e){err(e)}};
+$("darkBtn").onclick=()=>{document.body.classList.toggle("dark");$("darkBtn").textContent=document.body.classList.contains("dark")?"☀️ उज्यालो":"🌙 अँध्यारो"};
 $("logout1").onclick=$("logout2").onclick=()=>{if(confirm("लगआउट गर्ने हो? फेरि इमेल र पासवर्ड चाहिन्छ।"))signOut(auth)};
 
 onAuthStateChanged(auth,async u=>{user=u;unsubs.forEach(f=>f());unsubs=[];
@@ -286,7 +288,7 @@ function render(){if(!family)return;
   ${e.purpose||"-"}${e.item&&e.item!="-"?" · "+e.item:""}${e.person?" · "+e.person:""}<br>
   <span class="small">${np(e.bsDate.y)} ${MONTHS[e.bsDate.m-1]} ${np(e.bsDate.d)} · लेख्ने: ${e.writerName}${e.edited?" · ✏️ सच्याइएको: "+(e.editNote||e.note||""):(e.note?" · कैफियत: "+e.note:"")}</span><br>
   ${flags.filter(f=>f.entryId==e.id).map(f=>`<div class="err">गल्ती देखाएको: ${f.byName} — ${f.message}</div>`).join("")}
-  ${e.writerUid==user.uid?`<button class="alt" onclick="editE('${e.id}')">सच्याउनुहोस्</button> <button class="del" onclick="delE('${e.id}')">मेट्नुहोस्</button>`
+  ${e.writerUid==user.uid?`<button class="alt" onclick="editE('${e.id}')">सच्याउनुहोस्</button> <button class="alt" onclick="repeatE('${e.id}')">फेरि हाल्नुहोस्</button> <button class="del" onclick="delE('${e.id}')">मेट्नुहोस्</button>`
    :`<button class="alt" onclick="flagE('${e.id}')">गल्ती देखाउनुहोस्</button>`}</div>`).join(""):"<p class='small'>हिसाब छैन, रु. ० बाट सुरु</p>";
  const rmk=$("ry").value+"-"+String($("rm").value).padStart(2,"0");
  let ri=0,re=0;entries.forEach(e=>{if(e.dateKey.slice(0,7)==rmk){if(e.type=="income")ri+=e.amount;if(e.type=="expense")re+=e.amount}});
@@ -304,6 +306,9 @@ function render(){if(!family)return;
  $("removals").innerHTML=removals.filter(r=>r.status=="pending").map(r=>`<div class="entry">हटाउने प्रस्ताव: ${family.memberNames[r.targetUid]||""} · स्वीकृति ${np(r.approvals.length)} 
   ${r.targetUid!=user.uid&&!r.approvals.includes(user.uid)?`<button class="alt" onclick="approveRem('${r.id}')">स्वीकृति दिनुहोस्</button>`:""}</div>`).join("");
 }
+window.repeatE=id=>{const e=entries.find(x=>x.id==id);editing=null;$("type").value=e.type;syncPerson();
+ $("amount").value=e.amount;$("purpose").value=e.purpose;$("item").value=e.item;$("person").value=e.person||"";
+ fillDate("e",T);showTab("write");msg("उही हिसाब भरियो, मिति आजको छ, सेभ थिच्नुहोस्",1)};
 window.editE=id=>{editing=entries.find(e=>e.id==id);$("type").value=editing.type;syncPerson();$("amount").value=editing.amount;
  $("purpose").value=editing.purpose;$("item").value=editing.item=="-"?"":editing.item;$("person").value=editing.person||"";
  $("note").value="";fillDate("b",editing.bsDate);$("cancelEdit").classList.remove("hidden");
