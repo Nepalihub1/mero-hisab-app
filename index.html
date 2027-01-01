@@ -34,9 +34,10 @@ button.exp{background:#c2410c}.row{display:flex;gap:10px}.row>*{flex:1}.big{font
 .err{color:#b91c1c;font-weight:700}.ok{color:#0c7a5e;font-weight:700}.hidden{display:none}
 .bar{height:18px;background:#e8f2ef;border-radius:9px;overflow:hidden;margin:4px 0 10px}
 .bar i{display:block;height:100%;background:#0c7a5e}.bar i.exp{background:#c2410c}.bar i.bud{background:#d97706}
+button.del{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
 label{font-weight:700;font-size:14px;color:#40564f}
 </style></head><body><div class="wrap">
-<h1>मेरो हिसाब</h1><div class="slogan">थोपा थोपा मिलेर नदि बन्छ</div>
+<h1>मेरो हिसाब</h1><div class="slogan">थोपा-थोपा मिलेर नदी बन्छ</div>
 <div id="msg"></div>
 
 <div id="auth" class="card hidden">
@@ -145,16 +146,16 @@ function todayBs(){let diff=Math.round((Date.UTC(new Date().getFullYear(),new Da
  while(diff<0){y--;diff+=BS[y].reduce((a,b)=>a+b,0)} while(diff>=BS[y].reduce((a,b)=>a+b,0)){diff-=BS[y].reduce((a,b)=>a+b,0);y++}
  let m=1;while(diff>=bsDays(y,m)){diff-=bsDays(y,m);m++}return{y,m,d:diff+1}}
 const T=todayBs(), key=b=>`${b.y}-${String(b.m).padStart(2,"0")}-${String(b.d).padStart(2,"0")}`;
-function fillDate(p,b){$(p+"y").innerHTML=Object.keys(BS).map(y=>`<option ${y==b.y?"selected":""}>${y}</option>`).join("");
+function fillDate(p,b){$(p+"y").innerHTML=Object.keys(BS).map(y=>`<option value="${y}" ${y==b.y?"selected":""}>${np(y)}</option>`).join("");
  $(p+"m").innerHTML=MONTHS.map((n,i)=>`<option value="${i+1}" ${i+1==b.m?"selected":""}>${n}</option>`).join("");
  const days=()=>{const y=+$ (p+"y").value,m=+$ (p+"m").value,cur=+$ (p+"d").value||b.d;
-  $(p+"d").innerHTML=Array.from({length:bsDays(y,m)},(_,i)=>`<option ${i+1==Math.min(cur,bsDays(y,m))?"selected":""}>${i+1}</option>`).join("")};
+  $(p+"d").innerHTML=Array.from({length:bsDays(y,m)},(_,i)=>`<option value="${i+1}" ${i+1==Math.min(cur,bsDays(y,m))?"selected":""}>${np(i+1)}</option>`).join("")};
  $(p+"y").onchange=days;$(p+"m").onchange=days;days()}
 window.showTab=t=>{document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("hidden",x.dataset.page!=t));
  document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x.dataset.tab==t));scrollTo(0,0)};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 fillDate("b",T);fillDate("f",{y:T.y,m:T.m,d:1});fillDate("t",T);
-$("ry").innerHTML=Object.keys(BS).map(y=>`<option ${y==T.y?"selected":""}>${y}</option>`).join("");
+$("ry").innerHTML=Object.keys(BS).map(y=>`<option value="${y}" ${y==T.y?"selected":""}>${np(y)}</option>`).join("");
 $("rm").innerHTML=MONTHS.map((n,i)=>`<option value="${i+1}" ${i+1==T.m?"selected":""}>${n}</option>`).join("");
 $("ry").onchange=$("rm").onchange=()=>render();
 const getDate=p=>({y:+$(p+"y").value,m:+$(p+"m").value,d:+$(p+"d").value});
@@ -202,7 +203,7 @@ $("joinFam").onclick=async()=>{try{const code=$("joinCode").value.trim().toUpper
 
 function startFamily(fid){
  unsubs.push(onSnapshot(doc(db,"families",fid),s=>{family={id:fid,...s.data()};render()}));
- unsubs.push(onSnapshot(query(collection(db,"families",fid,"entries"),orderBy("dateKey","desc")),s=>{entries=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
+ unsubs.push(onSnapshot(query(collection(db,"families",fid,"entries"),orderBy("dateKey","desc")),s=>{entries=s.docs.map(d=>({id:d.id,...d.data()})).filter(e=>!e.deleted);render()}));
  unsubs.push(onSnapshot(collection(db,"families",fid,"flags"),s=>{flags=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
  unsubs.push(onSnapshot(collection(db,"families",fid,"removals"),s=>{removals=s.docs.map(d=>({id:d.id,...d.data()}));render()}));
  $("app").classList.remove("hidden");
@@ -233,9 +234,9 @@ function render(){if(!family)return;
  const show=range?entries.filter(e=>e.dateKey>=range[0]&&e.dateKey<=range[1]):entries;
  $("list").innerHTML=show.length?show.map(e=>`<div class="entry"><b>${LABEL[e.type]}</b> · ${money(e.amount)}<br>
   ${e.purpose||"-"}${e.item&&e.item!="-"?" · "+e.item:""}${e.person?" · "+e.person:""}<br>
-  <span class="small">${np(e.bsDate.y)} ${MONTHS[e.bsDate.m-1]} ${np(e.bsDate.d)} · लेख्ने: ${e.writerName}${e.note?" · कैफियत: "+e.note:""}</span><br>
+  <span class="small">${np(e.bsDate.y)} ${MONTHS[e.bsDate.m-1]} ${np(e.bsDate.d)} · लेख्ने: ${e.writerName}${e.edited?" · ✏️ सच्याइएको: "+(e.editNote||e.note||""):(e.note?" · कैफियत: "+e.note:"")}</span><br>
   ${flags.filter(f=>f.entryId==e.id).map(f=>`<div class="err">गल्ती देखाएको: ${f.byName} — ${f.message}</div>`).join("")}
-  ${e.writerUid==user.uid?`<button class="alt" onclick="editE('${e.id}')">सच्याउनुहोस्</button> <button class="alt" onclick="delE('${e.id}')">मेट्नुहोस्</button>`
+  ${e.writerUid==user.uid?`<button class="alt" onclick="editE('${e.id}')">सच्याउनुहोस्</button> <button class="del" onclick="delE('${e.id}')">मेट्नुहोस्</button>`
    :`<button class="alt" onclick="flagE('${e.id}')">गल्ती देखाउनुहोस्</button>`}</div>`).join(""):"<p class='small'>हिसाब छैन, रु. ० बाट सुरु</p>";
  const rmk=$("ry").value+"-"+String($("rm").value).padStart(2,"0");
  let ri=0,re=0;entries.forEach(e=>{if(e.dateKey.slice(0,7)==rmk){if(e.type=="income")ri+=e.amount;if(e.type=="expense")re+=e.amount}});
@@ -252,7 +253,10 @@ window.editE=id=>{editing=entries.find(e=>e.id==id);$("type").value=editing.type
  $("formTitle").textContent="हिसाब सच्याउनुहोस्";showTab("write")};
 window.delE=async id=>{const e=entries.find(x=>x.id==id);let note="";
  if(e.dateKey<key(T)){note=prompt("पुरानो मिति हो, मेट्नुको कैफियत लेख्नुहोस्");if(!note)return}
- if(confirm("पक्का मेट्ने हो?"))await deleteDoc(doc(db,"families",family.id,"entries",id))};
+ if(!confirm(LABEL[e.type]+" "+money(e.amount)+" · "+(e.purpose||"-")+"\nपक्का मेट्ने हो?"))return;
+ await updateDoc(doc(db,"families",family.id,"entries",id),{deleted:true,deleteNote:note});
+ if(confirm("मेटियो। झुक्किएको भए फर्काउने हो?"))
+  await updateDoc(doc(db,"families",family.id,"entries",id),{deleted:false})};
 window.flagE=async id=>{const m=prompt("के गल्ती देखियो लेख्नुहोस्");if(!m)return;
  await addDoc(collection(db,"families",family.id,"flags"),{entryId:id,byUid:user.uid,byName:profile.displayName,message:m,createdAt:serverTimestamp()})};
 window.removeReq=async id=>{await addDoc(collection(db,"families",family.id,"removals"),{targetUid:id,requestedBy:user.uid,approvals:[user.uid],status:"pending",createdAt:serverTimestamp()});msg("प्रस्ताव गयो, अरूको स्वीकृति चाहिन्छ",1)};
@@ -275,7 +279,7 @@ $("saveBtn").onclick=async()=>{if(saving)return;saving=true;$("saveBtn").disable
   item:$("item").value.trim()||"-",person:$("person").value.trim(),bsDate:b,dateKey:key(b),
   writerUid:user.uid,writerName:profile.displayName,note:$("note").value.trim(),updatedAt:serverTimestamp()};
  if(editing){if(!data.note){saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्";return msg("सच्याउँदा कैफियतमा कारण लेख्नुहोस्, जस्तै: रकम भुल भएछ")}
-  await updateDoc(doc(db,"families",family.id,"entries",editing.id),data);editing=null;$("cancelEdit").classList.add("hidden")}
+  await updateDoc(doc(db,"families",family.id,"entries",editing.id),{...data,edited:true,editNote:data.note});editing=null;$("cancelEdit").classList.add("hidden")}
  else{const dup=entries.some(e=>e.type==data.type&&e.amount==data.amount&&e.dateKey==data.dateKey&&e.purpose==data.purpose&&e.item==data.item);
   if(dup&&!confirm("यस्तै हिसाब पहिल्यै सेभ छ। फेरि उही हाल्ने हो?")){saving=false;$("saveBtn").disabled=false;$("saveBtn").textContent="सेभ गर्नुहोस्";return}
   await addDoc(collection(db,"families",family.id,"entries"),{...data,createdAt:serverTimestamp()})}
